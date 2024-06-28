@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="{{ url_for('static', path='/css/style.css') }}" rel="stylesheet">
+    <title>WS</title>
+</head>
+<body>
+    <div class="container" id="container">
+        <div class="box">
+            <input class="pairName" type="text" placeholder="Название пары" value="BTCUSDT">
+            <div class="close">
+                <span>x</span>
+            </div>
+            <div class="dataContainer"></div>
+        </div>
+        <div class="box">
+            <input class="pairName" type="text" placeholder="Название пары" value="ETHUSDT">
+            <div class="close">
+                <span>x</span>
+            </div>
+            <div class="dataContainer"></div>
+        </div>
+        <div class="box">
+            <input class="pairName" type="text" placeholder="Название пары" value="SOLUSDT">
+            <div class="close">
+                <span>x</span>
+            </div>
+            <div class="dataContainer"></div>
+        </div>
+        <div class="box">
+            <input class="pairName" type="text" placeholder="Название пары" value="BNBUSDT">
+            <div class="close">
+                <span>x</span>
+            </div>
+            <div class="dataContainer"></div>
+        </div>
+        <div class="box">
+            <input class="pairName" type="text" placeholder="Название пары" value="MNTUSDT">
+            <div class="close">
+                <span>x</span>
+            </div>
+            <div class="dataContainer"></div>
+        </div>
+        <div class="box add-box" id="addBox">+</div>
+    </div>
+
+    <button class="floating-button" id="subButton">Подписаться</button>
+    <button class="floating-button" id="unsubButton">Стоп</button>
+
+    <link rel="stylesheet" href="//code.jquery.com/ui/1.11.4/themes/smoothness/jquery-ui.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js" integrity="sha256-lSjKY0/srUM9BE3dPm+c4fBo1dky2v27Gdjm2uoZaL0=" crossorigin="anonymous"></script>
+    <script src="{{ url_for('static', path='js/main.js') }}"></script>
+</body>
+</html>
