@@ -1,9 +1,8 @@
 from copy import deepcopy
-from typing import List
 import threading
 import queue
 
-def get_bybit_reader(pairs: List[str]):
+def get_bybit_reader(pairs: list[str]):
     from pybit.unified_trading import WebSocket 
 
     # Т.к. reader и writer будут вызываться из разных потоков и

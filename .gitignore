@@ -3,3 +3,4 @@ __pycache__/*
 lib/*
 lib64
 pyvenv.cfg
+.vscode/*
