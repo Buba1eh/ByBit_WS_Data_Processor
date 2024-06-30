@@ -1,4 +1,10 @@
+function isNumeric(str) {
+  if (typeof str != "string") return false // we only process strings!  
+  return !isNaN(str) && // use type coercion to parse the _entirety_ of the string (`parseFloat` alone does not do this)...
+         !isNaN(parseFloat(str)) // ...and ensure strings of whitespace fail
+}
 $(document).ready(function() {
+
     let socket = null
 
     // Добавляем новый контейнер при нажатии кнопки
@@ -31,6 +37,9 @@ $(document).ready(function() {
         }
         $("#subButton").css("visibility", "visible")
         $("#unsubButton").css("visibility", "hidden")
+
+        let inputs = $('.pairName')
+        inputs.prop("disabled", false)
 
     })
 
@@ -110,22 +119,57 @@ $(document).ready(function() {
                     console.log("Successfully subscribed!")
                 }
             }
-            if(message.type == "update" && message.data.topic != undefined){
-                console.log("Message: ", message.data.topic)
-                $('.box input').each(function() {
-                    if($(this).val() == message.data.topic){
-                        var $dataCont = $(this).next().next().empty()
-                        $dataCont.append(message.data.body)
-                        $dataCont.animate({
-                            backgroundColor: '#ff5555'
-                        }, 150, function(){
-                            setTimeout(function() {
-                                $dataCont.animate({
-                                    backgroundColor: 'rgba(200, 200, 200, 0.5)'
-                                }, 150)
-                            }, 150)
+            if(message.type == "update"){
+                //console.log("Message: ", message)
+                let dataArray = message.data
+
+                if(dataArray.length == 0){
+                    return 
+                }
+                dataArray.map(function(item){
+                    pairName = item.pairName
+                    $('.box input').filter(function(){ return $(this).val() === pairName }).each(function(){
+
+                        var $dataCont = $(this).next().next()
+                        var $data = item.body
+
+                        var to_animate = []
+                        $.each($data, function(key, value) {
+                            $field = $dataCont.find('#' + key)
+                            if($field.length > 0){
+
+                                $field.each(function() {
+                                    var lastText = $(this).children().last().text()
+                                    $(this).children().last().text(value)
+                                    if(isNumeric(value)){
+                                        if(parseFloat(lastText) > parseFloat(value)){
+                                            $(this).children().last().css("color", "red")
+                                            $(this).children().first().text(key + ': ↓')
+                                        }else{
+                                            $(this).children().last().css("color", "green")
+                                            $(this).children().first().text(key + ': ↑')
+                                        }
+                                    }
+                                    
+
+                                    to_animate.push($(this))
+                                })
+
+                            } else {
+                                $dataCont.append("<div id='" + key + "'>" + "<span>" + key + ": </span><span>" + value + "</span></div>")
+                            }
                         })
-                    }
+                        to_animate.map(function(elem) {
+                            elem.animate({
+                                backgroundColor: "#DE3163"
+                            }, 200).promise().done(function() {
+                                $(this).animate({
+                                    backgroundColor: "transparent"
+                                }, 200)
+                            })
+                        
+                        })
+                    })
                 })
             }
         }

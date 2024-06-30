@@ -34,10 +34,10 @@ body{
     width: 50%;
     box-sizing: border-box;
     font-size: larger;
+    max-height: 30px;
     padding: 0;
     margin-bottom: 5px;
 }
-
 .close {
     text-align: right;
     padding-top: 2px;
@@ -53,8 +53,8 @@ body{
     border: 1px solid black;
     border-radius: 5px;
     background-color: rgba(200, 200, 200, 0.5);
-    min-height: 80px;
     box-sizing: border-box;
+    min-height: 80px;
     padding: 5px;
     font-size: larger;
 } 

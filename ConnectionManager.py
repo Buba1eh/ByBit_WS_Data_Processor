@@ -1,6 +1,7 @@
-import asyncio
 from fastapi import WebSocket, WebSocketDisconnect
 from typing import List, Tuple, Callable
+from PyBitProcessor import get_bybit_reader
+import asyncio
 
 class ConnectionManager:
     def __init__(self) -> None:
@@ -26,7 +27,7 @@ class ConnectionManager:
         terminator()
         self.subscribers.pop(index)
 
-    async def subsribe(self, websocket: WebSocket, topics: List[str], interval: int):
+    async def subsribe(self, websocket: WebSocket, pairs: List[str], interval: int):
         response = {
             "type": "subscribe",
             "error": False,
@@ -36,7 +37,7 @@ class ConnectionManager:
             response["error"] = True
             response["errorMsg"] = "You are already subscribed. Consider reconnecting"
         else:
-            reader, terminator = get_bybit_reader(topics=topics)
+            reader, terminator = get_bybit_reader(pairs=pairs)
             asyncio.create_task(
                 self.send_periodic_message(
                     websocket, 
@@ -62,52 +63,3 @@ class ConnectionManager:
             except Exception as ex:
                 print(ex)
                 break
-
-def get_bybit_reader(topics: List[str]):
-    # TODO: ввести историю именений. Отправлять update только 
-    # когда изменились интересующие поля, а не пришёл новый снапшот
-    from pybit.unified_trading import WebSocket 
-
-    lastTopic = ""
-    lastTopicBody = {}
-
-    ws = WebSocket(
-        testnet=True,
-        channel_type="linear"
-    )
-
-    def terminator():
-        nonlocal ws
-        if ws:
-            ws.exit()
-
-    def writer(message):
-        nonlocal lastTopic, lastTopicBody
-        lastTopic = message["topic"].split(".")[1]
-        lastTopicBody = message["data"]
-
-    def reader():
-        nonlocal lastTopic, lastTopicBody
-
-        if not lastTopic:
-            return {}
-
-        response = {
-            "topic": lastTopic,
-            "body": ""
-        }
-        response["body"] += "<div>Index Price: " + lastTopicBody["indexPrice"] + "</div>"
-        response["body"] += "<div>% Change 24H: " + lastTopicBody["price24hPcnt"] + "</div>"
-        response["body"] += "<div>Open Interest: " + lastTopicBody["openInterest"] + "</div>"
-
-        lastTopic = ""
-        lastTopicBody = {}
-
-        return response
-
-    ws.ticker_stream(
-        symbol=topics,
-        callback=writer
-    )
-
-    return reader, terminator
