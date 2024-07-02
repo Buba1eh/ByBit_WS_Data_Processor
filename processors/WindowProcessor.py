@@ -10,14 +10,21 @@ class WindowProcessor(_ProcessorInterface):
             memory_duration, 
             processor,
             add_timestamp = True):
+
         super().__init__()
         self._memory = _ProcessorMemory(memory_duration)
         self._processor = processor
         self._add_timestamp = add_timestamp
 
+        self._pre_push = None
+
     def push(self, memory_entry):
         if self._add_timestamp:
             memory_entry["timestamp"] = time.time()
+
+        if self._pre_push:
+            memory_entry = self._pre_push(self._memory, memory_entry)
+
         self._memory._put(memory_entry)
     
     def proceed(self):
@@ -35,6 +42,12 @@ class WindowProcessor(_ProcessorInterface):
 
     def get_processor(self):
         return self.processor
+
+    def set_prepush(self, prepush):
+        self._pre_push = prepush
+
+    def get_prepush(self):
+        return self._pre_push
 
 
 # ----- Конфигураторы обратных вызовов (процессоров) для WindowProcessor -----

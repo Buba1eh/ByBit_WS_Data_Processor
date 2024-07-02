@@ -52,9 +52,8 @@ def get_bybit_reader(pairs: list[str]):
             inputQueue.put(deepcopy(message))
 
     def reader():
-        nonlocal inputQueue, lock, wpCPVC, wpBSS
+        nonlocal inputQueue, lock, wpCPVC, wpBSS, history
 
-        print(inputQueue.qsize())
         responses = []
 
         with lock:
@@ -75,6 +74,9 @@ def get_bybit_reader(pairs: list[str]):
                     "body": {}
                 }
 
+                # Запись в истории
+                historyEntry = history.get(pairName, {}).get(topicName, None)
+
                 if topicName == "tickers":
                     pass
                 elif topicName == "kline":
@@ -92,10 +94,27 @@ def get_bybit_reader(pairs: list[str]):
 
                     response["pairName"] = pairName
                     response["topicName"] = topicName
-                    response["body"]["Price"] = klinePrice
-                    response["body"]["Volume_Coeff"] = volCoeff
 
-                    responses.append(response)
+                    if historyEntry != None:
+                        if volCoeff != historyEntry["Volume_Coeff"]:
+                            response["body"]["Volume_Coeff"] = volCoeff
+                            history[pairName][topicName]["Volume_Coeff"] = volCoeff
+                        if klinePrice != historyEntry["Price"]:
+                            response["body"]["Price"] = klinePrice
+                            history[pairName][topicName]["Price"] = klinePrice
+                    else:
+                        if not history.get(pairName, {}):
+                            history[pairName] = {}
+                        history[pairName][topicName] = {
+                            "Price": klinePrice,
+                            "Volume_Coeff": volCoeff
+                        }
+
+                        response["body"]["Price"] = klinePrice
+                        response["body"]["Volume_Coeff"] = volCoeff
+
+                    if response["body"]:
+                        responses.append(response)
 
                 elif topicName == "publicTrade":
 
@@ -108,60 +127,39 @@ def get_bybit_reader(pairs: list[str]):
 
                     response["pairName"] = pairName
                     response["topicName"] = topicName
-                    response["body"]["Buy"] = buy
-                    response["body"]["Sell"] = sell
-                    response["body"]["Buy_Volume"] = buy_volume
-                    response["body"]["Sell_Volume"] = sell_volume
-                    response["body"]["Buy_Ratio"] = buy / (buy + sell)
-                    response["body"]["Buy_Volume_Ratio"] = buy_volume / (buy_volume + sell_volume)
 
-                    responses.append(response)
+                    if historyEntry != None:
+                        if buy != historyEntry["Buy"]:
+                            response["body"]["Buy"] = buy
+                            response["body"]["Buy_Volume"] = buy_volume
+                            response["body"]["Buy_Ratio"] = buy / (buy + sell)
+                            response["body"]["Buy_Volume_Ratio"] = buy_volume / (buy_volume + sell_volume)
+                            history[pairName][topicName]["Buy"] = buy
+                        if sell != historyEntry["Sell"]:
+                            response["body"]["Sell"] = sell
+                            response["body"]["Sell_Volume"] = sell_volume
+                            response["body"]["Buy_Ratio"] = buy / (buy + sell)
+                            response["body"]["Buy_Volume_Ratio"] = buy_volume / (buy_volume + sell_volume)
+                            history[pairName][topicName]["Sell"] = sell
+                    else:
+                        if not history.get(pairName, {}):
+                            history[pairName] = {}
+                        history[pairName][topicName] = {
+                            "Buy": buy,
+                            "Sell": sell
+                        }
+
+                        response["body"]["Buy"] = buy
+                        response["body"]["Sell"] = sell
+                        response["body"]["Buy_Volume"] = buy_volume
+                        response["body"]["Sell_Volume"] = sell_volume
+                        response["body"]["Buy_Ratio"] = buy / (buy + sell)
+                        response["body"]["Buy_Volume_Ratio"] = buy_volume / (buy_volume + sell_volume)
+
+                    if response["body"]:
+                        responses.append(response)
 
         return responses
-    #def reader():
-    #    nonlocal history, inputQueue, lock
-
-    #    responses = []
-    #    with lock:
-    #        while not inputQueue.empty():
-    #            receivedTopic = inputQueue.get()
-    #            inputQueue.task_done()
-
-    #            msgType = receivedTopic["topic"].split('.')
-    #            topicName = msgType[0]
-    #            pairName = msgType[-1]
-    #            receivedData = receivedTopic["data"]
-    #            response = {
-    #                "pairName": "",
-    #                "topicName": "",
-    #                "body": {}
-    #            }
-
-    #            historyEntry = history.get(pairName, {}).get(topicName, None)
-    #            if historyEntry is not None:
-    #                differentKeys = [key for key in receivedData.keys() if receivedData[key] != historyEntry[key]]
-    #                for key in differentKeys:
-    #                    history[pairName][topicName][key] = receivedData[key]
-
-    #                    response["pairName"] = pairName
-    #                    response["topicName"] = topicName
-    #                    response["body"][key] = receivedData[key]
-    #                responses.append(response)
-    #            else:
-    #                history[pairName] = {}
-    #                history[pairName][topicName] = receivedData
-
-    #                response["pairName"] = pairName
-    #                response["topicName"] = topicName
-    #                response["body"] = receivedData
-    #                responses.append(response)
-
-    #    return responses
-
-    #ws.ticker_stream(
-    #    symbol=pairs,
-    #    callback=writer
-    #)
 
     ws.kline_stream(
         interval=1,
