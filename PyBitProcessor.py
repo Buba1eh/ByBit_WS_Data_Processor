@@ -86,6 +86,7 @@ def get_bybit_reader(pairs: list[str]):
                     wpCPVC[pairName].push({
                         "price": float(receivedData[-1]["close"]),
                         "volume": float(receivedData[-1]["volume"]),
+                        "start": float(receivedData[-1]["start"]),
                         "timestamp": int(receivedTopic["ts"]) / 1000
                     })
 

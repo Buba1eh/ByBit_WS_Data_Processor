@@ -23,13 +23,13 @@ class WindowProcessor(_ProcessorInterface):
             memory_entry["timestamp"] = time.time()
 
         if self._pre_push:
-            memory_entry = self._pre_push(self._memory, memory_entry)
+            memory_entry = self._pre_push(deepcopy(self._memory), memory_entry)
 
         self._memory._put(memory_entry)
     
     def proceed(self):
         self._memory._actualize()
-        return self._processor(self._memory)
+        return self._processor(deepcopy(self._memory))
 
     def set_memory_duration(self, duration):
         self._memory.duration = duration
@@ -52,7 +52,11 @@ class WindowProcessor(_ProcessorInterface):
 
 # ----- Конфигураторы обратных вызовов (процессоров) для WindowProcessor -----
 # ----------------------------------------------------------------------------
-def build_channel_price_volume_coeff_callback(prc_deviation, price_field_name = "price", volume_field_name = "volume"):
+def build_channel_price_volume_coeff_callback(
+        prc_deviation, 
+        price_field_name = "price", 
+        volume_field_name = "volume",
+        start_field_name = "start"):
 
     def callback(memory):
         if len(memory) == 0:
@@ -64,26 +68,26 @@ def build_channel_price_volume_coeff_callback(prc_deviation, price_field_name = 
 
         # Объёма приходят аккумулированными, а confirm не обновляется ByBit, поэтому
         # модифицируем записи в памяти вручную
-        newMemory = deepcopy(memory)
-        for i in range(1, len(memory)):
+        for i in range(len(memory) - 1, 0, -1):
             try:
-                if memory[i][volume_field_name] > memory[i-1][volume_field_name]:
-                    newMemory[i][volume_field_name] = memory[i][volume_field_name] - memory[i-1][volume_field_name]
+                if memory[i][start_field_name] == memory[i-1][start_field_name]:
+                    memory[i][volume_field_name] = memory[i][volume_field_name] - memory[i-1][volume_field_name]
             except Exception as ex:
                 print(ex)
+
         # Сбрасываем объём первой записи в ноль, т.к.
         # данные могут начать приходить с начальным объёмом
         # (первая запись не обновится в цикле выше автоматически)
-        newMemory[0][volume_field_name] = 0
+        memory[0][volume_field_name] = 0
 
 
-        last = newMemory[-1]
+        last = memory[-1]
         upper_bound = last[price_field_name] * (1 + prc_deviation / 100)
         lower_bound = last[price_field_name] * (1 - prc_deviation / 100)
         channel_volume = 0
         total_volume = 0
 
-        for entry in newMemory:
+        for entry in memory:
             if entry[price_field_name] >= lower_bound and entry[price_field_name] <= upper_bound:
                 channel_volume += entry[volume_field_name]
             
