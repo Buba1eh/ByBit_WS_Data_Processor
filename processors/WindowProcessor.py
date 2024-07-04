@@ -1,7 +1,5 @@
-import time
-from processors._ProcessorMemory import _ProcessorMemory
 from processors._ProcessorInterface import _ProcessorInterface
-from copy import deepcopy
+import time
 
 class WindowProcessor(_ProcessorInterface):
     
@@ -12,42 +10,59 @@ class WindowProcessor(_ProcessorInterface):
             add_timestamp = True):
 
         super().__init__()
-        self._memory = _ProcessorMemory(memory_duration)
+        # 3 вида памяти для расширения границ оптимизации в callbackах
+        self._general_memory = []
+        self._added_memory = []     # Обновляется вместе с general_memory, очищается после каждого _processor
+        self._deleted_memory = []   # Обновляется после actualize, очищается после каждого _processor
+
+        self._duration = memory_duration
         self._processor = processor
         self._add_timestamp = add_timestamp
-
-        self._pre_push = None
 
     def push(self, memory_entry):
         if self._add_timestamp:
             memory_entry["timestamp"] = time.time()
 
-        if self._pre_push:
-            memory_entry = self._pre_push(deepcopy(self._memory), memory_entry)
-
-        self._memory._put(memory_entry)
+        self._general_memory.append(memory_entry)
+        self._added_memory.append(memory_entry)
     
     def proceed(self):
-        self._memory._actualize()
-        return self._processor(deepcopy(self._memory))
+        self._actualize()
+
+        result =  self._processor(self._general_memory, self._added_memory, self._deleted_memory)
+
+        self._added_memory = []
+        self._deleted_memory = []
+
+        return result
 
     def set_memory_duration(self, duration):
-        self._memory.duration = duration
+        self._duration = duration
 
     def get_memory_duration(self):
-        return self._memory.duration
+        return self._duration
 
     def set_processor(self, processor):
-        self.processor = processor
+        self._processor = processor
 
     def get_processor(self):
-        return self.processor
+        return self._processor
 
-    def set_prepush(self, prepush):
-        self._pre_push = prepush
+    def _actualize(self):
+        currentTimestamp = time.time()
+        deleteUntil = currentTimestamp - self._duration
 
-    def get_prepush(self):
-        return self._pre_push
+        leave_from = 0
+        for entry in self._general_memory:
+            if entry["timestamp"] < deleteUntil:
+                leave_from += 1
+                self._deleted_memory.append(entry)
+        
+        if leave_from < len(self._general_memory):
+            self._general_memory = self._general_memory[leave_from:]
+        else:
+            self._general_memory = []
+
 
 
 # ----- Конфигураторы обратных вызовов (процессоров) для WindowProcessor -----
@@ -58,7 +73,7 @@ def build_channel_price_volume_coeff_callback(
         volume_field_name = "volume",
         start_field_name = "start"):
 
-    def callback(memory):
+    def callback(memory, added, deleted):
         if len(memory) == 0:
             return 0
 
@@ -102,22 +117,40 @@ def build_channel_price_volume_coeff_callback(
 
 def build_buy_sell_strength_callback():
 
-    def callback(memory):
-        buy = 0
-        sell = 0
-        buy_volume = 0
-        sell_volume = 0
+    history = {
+        "buy" : 0,
+        "sell" : 0,
+        "buy_volume" : 0.0,
+        "sell_volume" : 0.0
+    }
 
-        for entries in memory:
+    def callback(_, added, deleted):
+        nonlocal history
+
+        for entries in added:
             for entry in entries["data"]:
                 volume = float(entry["v"])
                 if entry["S"] == "Buy":
-                    buy += 1
-                    buy_volume += volume
+                    history["buy"] += 1
+                    history["buy_volume"] += volume
                 else:
-                    sell += 1
-                    sell_volume += volume
+                    history["sell"] += 1
+                    history["sell_volume"] += volume
+
+        for entries in deleted:
+            for entry in entries["data"]:
+                volume = float(entry["v"])
+                if entry["S"] == "Buy":
+                    history["buy"] -= 1
+                    history["buy_volume"] -= volume
+                else:
+                    history["sell"] -= 1
+                    history["sell_volume"] -= volume
+
         
-        return [(buy, buy_volume), (sell, sell_volume)]
+        return [
+            (history["buy"], history["buy_volume"]), 
+            (history["sell"], history["sell_volume"])
+        ]
 
     return callback

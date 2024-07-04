@@ -22,12 +22,12 @@ def get_bybit_reader(pairs: list[str]):
     wpBSS = {}
     for pair in pairs:
         wpCPVC[pair] = WindowProcessor(
-            memory_duration=120,
+            memory_duration=10,
             processor=callbackCPVC,
             add_timestamp=False
         )
         wpBSS[pair] = WindowProcessor(
-            memory_duration=120,
+            memory_duration=10,
             processor=callbackBSS,
             add_timestamp=False
         )
