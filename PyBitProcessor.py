@@ -13,22 +13,17 @@ def get_bybit_reader(pairs: list[str]):
     inputQueue = queue.Queue()
     lock = threading.Lock()
 
-    callbackCPVC = build_channel_price_volume_coeff_callback(
-        prc_deviation=0.05
-    )
-    callbackBSS = build_buy_sell_strength_callback()
-
     wpCPVC = {}
     wpBSS = {}
     for pair in pairs:
         wpCPVC[pair] = WindowProcessor(
-            memory_duration=10,
-            processor=callbackCPVC,
+            memory_duration=120,
+            processor=build_channel_price_volume_coeff_callback(prc_deviation=0.05),
             add_timestamp=False
         )
         wpBSS[pair] = WindowProcessor(
-            memory_duration=10,
-            processor=callbackBSS,
+            memory_duration=120,
+            processor=build_buy_sell_strength_callback(),
             add_timestamp=False
         )
 
