@@ -97,7 +97,7 @@ def build_channel_price_volume_coeff_callback(
         before_first_added = len(added) + 1
         if before_first_added >= len(memory):
             added[0][volume_field_name] = 0
-        else:
+        elif len(added) != 0 and memory[-before_first_added][start_field_name] == added[0][start_field_name]:
             volume_to_metigate = memory[-before_first_added][volume_field_name]
             added[0][volume_field_name] = added[0][volume_field_name] - volume_to_metigate
 
