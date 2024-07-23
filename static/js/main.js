@@ -162,10 +162,10 @@ $(document).ready(function() {
                         to_animate.map(function(elem) {
                             elem.animate({
                                 backgroundColor: "#DE3163"
-                            }, 200).promise().done(function() {
+                            }, 50).promise().done(function() {
                                 $(this).animate({
                                     backgroundColor: "transparent"
-                                }, 200)
+                                }, 50)
                             })
                         
                         })

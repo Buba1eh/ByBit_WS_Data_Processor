@@ -84,22 +84,23 @@ def build_channel_price_volume_coeff_callback(
         if len(memory) == 0:
             return 0
 
-        # Снимает аккумуляцию с n-1 элементов списка added
-        for i in range(len(added) - 1, 0, -1):
-            try:
-                if added[i][start_field_name] == added[i-1][start_field_name]:
-                    added[i][volume_field_name] = added[i][volume_field_name] - added[i-1][volume_field_name]
-            except Exception as ex:
-                print(ex) 
+        if len(added) != 0:
+            # Снимает аккумуляцию с n-1 элементов списка added
+            for i in range(len(added) - 1, 0, -1):
+                try:
+                    if added[i][start_field_name] == added[i-1][start_field_name]:
+                        added[i][volume_field_name] = added[i][volume_field_name] - added[i-1][volume_field_name]
+                except Exception as ex:
+                    print(ex) 
 
-        # Находим в memory элемент, который предшествует первому элементу
-        # списка added, чтобы убрать с него аккумуляцию
-        before_first_added = len(added) + 1
-        if before_first_added >= len(memory):
-            added[0][volume_field_name] = 0
-        elif len(added) != 0 and memory[-before_first_added][start_field_name] == added[0][start_field_name]:
-            volume_to_metigate = memory[-before_first_added][volume_field_name]
-            added[0][volume_field_name] = added[0][volume_field_name] - volume_to_metigate
+            # Находим в memory элемент, который предшествует первому элементу
+            # списка added, чтобы убрать с него аккумуляцию
+            before_first_added = len(added) + 1
+            if before_first_added >= len(memory):
+                added[0][volume_field_name] = 0
+            elif memory[-before_first_added][start_field_name] == added[0][start_field_name]:
+                volume_to_metigate = memory[-before_first_added][volume_field_name]
+                added[0][volume_field_name] = added[0][volume_field_name] - volume_to_metigate
 
         # Модифицируем дисаккумулированную память
         disacc_memory = disacc_memory[len(deleted):]

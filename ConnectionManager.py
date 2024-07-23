@@ -33,7 +33,7 @@ class ConnectionManager:
             "error": False,
             "errorMsg": ""
         }
-        if websocket in self.subscribers:
+        if websocket in [sub[0] for sub in self.subscribers]:
             response["error"] = True
             response["errorMsg"] = "You are already subscribed. Consider reconnecting"
         else:

@@ -2,6 +2,7 @@ from copy import deepcopy
 from processors.WindowProcessor import WindowProcessor, build_channel_price_volume_coeff_callback, build_buy_sell_strength_callback
 import threading
 import queue
+import time
 
 def get_bybit_reader(pairs: list[str]):
     from pybit.unified_trading import WebSocket 
@@ -17,18 +18,18 @@ def get_bybit_reader(pairs: list[str]):
     wpBSS = {}
     for pair in pairs:
         wpCPVC[pair] = WindowProcessor(
-            memory_duration=120,
-            processor=build_channel_price_volume_coeff_callback(prc_deviation=0.05),
+            memory_duration=30,
+            processor=build_channel_price_volume_coeff_callback(prc_deviation=0.1),
             add_timestamp=False
         )
         wpBSS[pair] = WindowProcessor(
-            memory_duration=120,
+            memory_duration=30,
             processor=build_buy_sell_strength_callback(),
             add_timestamp=False
         )
 
     ws = WebSocket(
-        testnet=True,
+        testnet=False,
         channel_type="linear"
     )
 
@@ -75,6 +76,7 @@ def get_bybit_reader(pairs: list[str]):
                 if topicName == "tickers":
                     pass
                 elif topicName == "kline":
+                    startTime = time.time()
 
                     #TODO: не лучше ли сразу передавать весь массив с изменениями свечи,
                     # а не только последний элемент
@@ -111,8 +113,11 @@ def get_bybit_reader(pairs: list[str]):
 
                     if response["body"]:
                         responses.append(response)
+                    
+                    print(f"{pairName} kline: {time.time() - startTime}")
 
                 elif topicName == "publicTrade":
+                    startTime = time.time()
 
                     wpBSS[pairName].push({
                         "data": receivedData,
@@ -154,6 +159,8 @@ def get_bybit_reader(pairs: list[str]):
 
                     if response["body"]:
                         responses.append(response)
+
+                    print(f"{pairName} publicTrade: {time.time() - startTime}")
 
         return responses
 
